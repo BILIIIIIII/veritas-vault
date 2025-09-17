@@ -6,43 +6,79 @@ import DualOutput from "@/components/DualOutput";
 import StatusBadge from "@/components/StatusBadge";
 import HashDisplay from "@/components/HashDisplay";
 import { Card } from "@/components/ui/card";
+import { EncryptionService, type FileProcessingProgress } from "@/lib/encryption";
+import { ApiClient } from "@/lib/api";
+import { type UploadResponse } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
-type AppState = "upload" | "processing" | "complete";
+type AppState = "upload" | "processing" | "complete" | "error";
 
 export default function Home() {
   const [appState, setAppState] = useState<AppState>("upload");
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  
-  // Mock data for demo //todo: remove mock functionality
-  const mockPrivateKey = {
-    url: "https://exadrivecdn.com/vault/encrypted/abc123def456",
-    password: "K7mN9pQ2rT8wX3vY6zB1cE4"
-  };
+  const [fileHash, setFileHash] = useState<string>("");
+  const [uploadResult, setUploadResult] = useState<UploadResponse | null>(null);
+  const [error, setError] = useState<string>("");
+  const { toast } = useToast();
 
-  const mockPublicProof = {
-    hash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
-    timestamp: new Date().toISOString(),
-    receiptUrl: "https://veritas-vault.com/proof/abc123"
-  };
-
-  const handleFileSelect = (file: File) => {
+  const handleFileSelect = async (file: File) => {
     setSelectedFile(file);
     setAppState("processing");
     setCurrentStep(0);
-    console.log('File selected for processing:', file.name);
+    setError("");
     
-    // Simulate processing steps //todo: remove mock functionality
-    const steps = [0, 1, 2, 3, 4];
-    steps.forEach((step, index) => {
-      setTimeout(() => {
-        setCurrentStep(step);
-        if (step === 4) {
-          setAppState("complete");
-          console.log('File processing completed');
+    try {
+      // Step 0: Calculate hash
+      setCurrentStep(0);
+      const hash = await EncryptionService.calculateFileHash(file);
+      setFileHash(hash);
+      
+      // Step 1: Encrypt file
+      setCurrentStep(1);
+      const encryptionKey = EncryptionService.generateEncryptionKey();
+      
+      const encryptionResult = await EncryptionService.encryptFile(
+        file,
+        encryptionKey,
+        (progress: FileProcessingProgress) => {
+          console.log(`Processing: ${progress.message} (${progress.progress}%)`);
         }
-      }, (index + 1) * 2000);
-    });
+      );
+      
+      // Step 2: Upload to ExaDrive
+      setCurrentStep(2);
+      const uploadResponse = await ApiClient.uploadFile(
+        file,
+        encryptionResult.encryptedData,
+        encryptionResult.fileHash,
+        encryptionResult.encryptionKey
+      );
+      
+      // Step 3: Complete
+      setCurrentStep(3);
+      
+      if (uploadResponse.success && uploadResponse.data) {
+        setUploadResult(uploadResponse);
+        setAppState("complete");
+        toast({
+          title: "File Successfully Secured",
+          description: `${file.name} has been encrypted and stored securely.`,
+        });
+      } else {
+        throw new Error(uploadResponse.error || "Upload failed");
+      }
+      
+    } catch (err) {
+      console.error('File processing error:', err);
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
+      setAppState("error");
+      toast({
+        title: "Upload Failed",
+        description: err instanceof Error ? err.message : "An unexpected error occurred",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleReset = () => {
@@ -105,16 +141,16 @@ export default function Home() {
             
             <ProgressIndicator currentStep={currentStep} />
             
-            {selectedFile && (
+            {fileHash && (
               <HashDisplay 
-                hash="Computing hash..." 
+                hash={fileHash} 
                 timestamp={new Date().toLocaleString()}
               />
             )}
           </div>
         )}
 
-        {appState === "complete" && (
+        {appState === "complete" && uploadResult?.data && (
           <div className="space-y-6">
             <div className="text-center">
               <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -124,8 +160,8 @@ export default function Home() {
             </div>
             
             <DualOutput 
-              privateKey={mockPrivateKey}
-              publicProof={mockPublicProof}
+              privateKey={uploadResult.data.privateKey}
+              publicProof={uploadResult.data.publicProof}
             />
             
             <div className="text-center">
@@ -137,6 +173,32 @@ export default function Home() {
                 Upload Another File
               </button>
             </div>
+          </div>
+        )}
+
+        {appState === "error" && (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h3 className="text-xl font-semibold text-foreground mb-2">
+                Upload Failed
+              </h3>
+              <StatusBadge status="error" message="Processing failed" />
+            </div>
+            
+            <Card className="p-6 border-destructive/20">
+              <div className="text-center space-y-4">
+                <p className="text-muted-foreground">
+                  {error}
+                </p>
+                <button
+                  onClick={handleReset}
+                  className="text-primary hover:underline"
+                  data-testid="button-try-again"
+                >
+                  Try Again
+                </button>
+              </div>
+            </Card>
           </div>
         )}
       </main>
