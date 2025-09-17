@@ -1,0 +1,30 @@
+Of course. Here is your project idea framed as a detailed prompt.
+
+***
+
+### **Project Prompt: Veritas Vault**
+
+**Role:** You are a senior software engineer building a prototype for a hackathon.
+
+**Project Goal:** Develop a secure, decentralized application named **"Veritas Vault"** designed for journalists. The application's core mission is to provide a tool that allows them to securely store sensitive files while simultaneously creating a public, unchangeable proof of the file's existence and integrity at a specific point in time.
+
+**Core Concept: The Dual-Output System**
+
+The main feature of Veritas Vault is its unique "Dual-Output System." When a user uploads a single file, the system must perform the following actions and generate two distinct, separate outputs:
+
+1.  **Client-Side Encryption:** The file must be encrypted directly in the user's browser *before* it is uploaded to the decentralized storage network (ExaDrive).
+2.  **Secure Storage (The Vault):** The fully encrypted file is uploaded to ExaDrive. The system then generates a **Private Key**, which consists of a secure link and a decryption password. This output is confidential and intended only for the journalist or their trusted contacts.
+3.  **Public Verification (The Proof):** Before encryption and upload, the system must calculate the file's unique digital fingerprint (SHA-256 hash). It then generates a **Public Proof Receipt**. This is a publicly accessible link that displays only the file's hash and the exact timestamp of its upload. It explicitly **does not** reveal the file's contents.
+
+**MVP (Minimum Viable Product) Requirements for the Hackathon:**
+
+* **Frontend:** A simple, clean web interface with a single file upload button.
+* **Backend Logic (Client-Side):**
+    * Use the **ExaDrive JavaScript SDK** for all interactions with the decentralized storage.
+    * Integrate a robust **JavaScript encryption library** to handle the client-side encryption.
+    * Implement a function to calculate the **SHA-256 hash** of the selected file in the browser.
+* **Output Display:** After a successful upload, the interface must clearly present the two outputs: the Private Key (link and password) and the link to the Public Proof Receipt.
+
+**Vision for v2.0 (Post-Hackathon):**
+
+The next version, **Veritas Vault v2.0**, will build upon the MVP by adding an **"Uncensorable Press"** feature. This will allow a journalist to "unlock" a vaulted file and publish its contents directly to a decentralized blog, using the original Public Proof Receipt to cryptographically prove that the content has not been altered since its initial upload.
