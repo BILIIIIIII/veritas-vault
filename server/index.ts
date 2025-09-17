@@ -1,3 +1,6 @@
+console.log('[DEBUG] EXADRIVE_APP_ID:', process.env.EXADRIVE_APP_ID);
+console.log('[DEBUG] EXADRIVE_API_KEY:', process.env.EXADRIVE_API_KEY);
+
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
@@ -61,11 +64,37 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
+
+  // Try to listen with reusePort enabled first. Some environments (notably
+  // certain Windows shells or older Node runtimes) may not support binding
+  // to 0.0.0.0 with reusePort. If that fails, retry with a safer option.
+  const tryListen = async () => {
+    return new Promise<void>((resolve, reject) => {
+      const opts = { port, host: '0.0.0.0', reusePort: true } as any;
+      server.listen(opts, () => {
+        log(`serving on port ${port}`);
+        resolve();
+      }).on('error', (err: any) => {
+        reject(err);
+      });
+    });
+  };
+
+  try {
+    await tryListen();
+  } catch (err) {
+    // Retry without reusePort and bind to loopback if needed
+    console.warn('Initial listen failed, retrying with safer options:', (err as Error).message);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.listen(port, '127.0.0.1', () => {
+          log(`serving on port ${port} (127.0.0.1)`);
+          resolve();
+        }).on('error', (e: any) => reject(e));
+      });
+    } catch (e) {
+      console.error('Failed to start server on fallback address:', (e as Error).message);
+      process.exit(1);
+    }
+  }
 })();
