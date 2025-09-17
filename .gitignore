@@ -5,3 +5,10 @@ server/public
 vite.config.ts.*
 *.tar.gz
 .env
+
+# Documentation files in .github/instructions
+.github/
+AGENTS.mdc
+# Twiggy
+.cursor/
+scope.mdc
