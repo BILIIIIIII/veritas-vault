@@ -15,6 +15,10 @@
 ignore:
   - directory
   - dir
+  - build
+  - tmp
+  - logs
+  - coverage
 
 # Sync with .gitignore - automatically ignore anything in your .gitignore
 syncWithGitignore: true

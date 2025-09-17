@@ -1,6 +1,3 @@
-console.log('[DEBUG] EXADRIVE_APP_ID:', process.env.EXADRIVE_APP_ID);
-console.log('[DEBUG] EXADRIVE_API_KEY:', process.env.EXADRIVE_API_KEY);
-
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
