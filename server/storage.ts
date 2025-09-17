@@ -1,37 +1,86 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { 
+  type VaultFile, 
+  type InsertVaultFile, 
+  type ProofReceipt, 
+  type InsertProofReceipt 
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Vault file operations
+  getVaultFile(id: string): Promise<VaultFile | undefined>;
+  getVaultFileByHash(hash: string): Promise<VaultFile | undefined>;
+  createVaultFile(file: InsertVaultFile): Promise<VaultFile>;
+  getAllVaultFiles(): Promise<VaultFile[]>;
+  
+  // Proof receipt operations
+  getProofReceipt(id: string): Promise<ProofReceipt | undefined>;
+  getProofReceiptByHash(hash: string): Promise<ProofReceipt | undefined>;
+  createProofReceipt(receipt: InsertProofReceipt): Promise<ProofReceipt>;
+  getAllProofReceipts(): Promise<ProofReceipt[]>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private vaultFiles: Map<string, VaultFile>;
+  private proofReceipts: Map<string, ProofReceipt>;
 
   constructor() {
-    this.users = new Map();
+    this.vaultFiles = new Map();
+    this.proofReceipts = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  // Vault file operations
+  async getVaultFile(id: string): Promise<VaultFile | undefined> {
+    return this.vaultFiles.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getVaultFileByHash(hash: string): Promise<VaultFile | undefined> {
+    return Array.from(this.vaultFiles.values()).find(
+      (file) => file.fileHash === hash
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createVaultFile(insertFile: InsertVaultFile): Promise<VaultFile> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const uploadedAt = new Date();
+    const vaultFile: VaultFile = { 
+      ...insertFile, 
+      id,
+      uploadedAt 
+    };
+    this.vaultFiles.set(id, vaultFile);
+    return vaultFile;
+  }
+
+  async getAllVaultFiles(): Promise<VaultFile[]> {
+    return Array.from(this.vaultFiles.values());
+  }
+
+  // Proof receipt operations  
+  async getProofReceipt(id: string): Promise<ProofReceipt | undefined> {
+    return this.proofReceipts.get(id);
+  }
+
+  async getProofReceiptByHash(hash: string): Promise<ProofReceipt | undefined> {
+    return Array.from(this.proofReceipts.values()).find(
+      (receipt) => receipt.fileHash === hash
+    );
+  }
+
+  async createProofReceipt(insertReceipt: InsertProofReceipt): Promise<ProofReceipt> {
+    const id = randomUUID();
+    const timestamp = new Date();
+    const proofReceipt: ProofReceipt = { 
+      ...insertReceipt, 
+      id,
+      timestamp 
+    };
+    this.proofReceipts.set(id, proofReceipt);
+    return proofReceipt;
+  }
+
+  async getAllProofReceipts(): Promise<ProofReceipt[]> {
+    return Array.from(this.proofReceipts.values());
   }
 }
 
