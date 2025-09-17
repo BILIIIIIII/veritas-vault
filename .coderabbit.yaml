@@ -1,0 +1,39 @@
+# .coderabbit.yaml in the repository root
+
+# Global setting for the language of the feedback
+language: "en-US"
+
+reviews:
+  # Start with a less noisy profile. We can switch to 'assertive' later.
+  profile: "chill"
+  
+  # The summary is one of the most useful features for quickly understanding a PR.
+  high_level_summary: true
+  
+  # Define what files to look at. This is crucial for performance and relevance.
+  path_filters:
+    - "src/**"
+    - "tests/**"
+    - "!node_modules/**"
+    - "!dist/**"
+    - "!build/**"
+
+  # Configure the core review automation
+  auto_review:
+    enabled: true
+    drafts: false # Don't review until the PR is marked as ready.
+    ignore_title_keywords:
+      - "wip"
+      - "draft"
+      - "do not merge"
+      
+  # Enable only the tools relevant to our tech stack.
+  tools:
+    biome:
+      enabled: true
+    markdownlint:
+      enabled: true
+
+chat:
+  # Allows the bot to respond in PRs without being @-mentioned every time.
+  auto_reply: true
